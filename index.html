@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Simple IDS Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+  </head>
+  <body>
+    <h1>IDS Dashboard</h1>
+    <form id="scanForm">
+      <label>Subnet CIDR: <input name="cidr" value="192.168.1.0/28"></label>
+      <button type="submit">Start Scan</button>
+    </form>
+    <button id="scanProc">Scan Processes</button>
+    <button id="trainBtn">Train Model</button>
+    <button id="predictBtn">Predict Latest</button>
+
+    <h2>Devices</h2>
+    <table>
+      <tr><th>IP</th><th>Open Ports</th><th>Health</th></tr>
+      {% for d in devices %}
+      <tr>
+        <td>{{ d.ip }}</td>
+        <td>{{ d.open_count }}</td>
+        <td class="{{ d.health }}">{{ d.health }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+
+    <h2>Latest Process Snapshot</h2>
+    {% if latest_proc %}
+      <div>Processes: {{ latest_proc.process_count }}, CPU: {{ latest_proc.total_cpu }}%, Mem: {{ latest_proc.total_mem }}%</div>
+    {% else %}
+      <div>No process samples yet.</div>
+    {% endif %}
+
+    <script>
+    document.getElementById('scanForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const cidr = fd.get('cidr');
+      await fetch('/scan', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({cidr})});
+      alert('Scan started');
+    });
+    document.getElementById('scanProc').addEventListener('click', async ()=>{
+      const r = await fetch('/scan-process', {method:'POST'});
+      const j = await r.json();
+      alert('Process sample saved');
+      location.reload();
+    });
+    document.getElementById('trainBtn').addEventListener('click', async ()=>{
+      const r = await fetch('/train', {method:'POST'});
+      const j = await r.json();
+      alert(JSON.stringify(j));
+    });
+    document.getElementById('predictBtn').addEventListener('click', async ()=>{
+      const r = await fetch('/predict-latest');
+      const j = await r.json();
+      alert(JSON.stringify(j));
+    });
+    </script>
+  </body>
+</html>
